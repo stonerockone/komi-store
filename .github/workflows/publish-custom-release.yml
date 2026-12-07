@@ -14,7 +14,65 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  build-apk:
+    name: Build and sign Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build unsigned release APK
+        run: ./gradlew :androidApp:assembleRelease --no-daemon --console=plain
+
+      - name: Sign APK
+        env:
+          KS_B64: ${{ secrets.KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KS_B64:-}" ] || [ -z "${KS_PASS:-}" ] || [ -z "${KS_ALIAS:-}" ]; then
+            echo "::error::signing secrets are missing (KEYSTORE_BASE64 / KEYSTORE_PASSWORD / KEYSTORE_ALIAS)"
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/komi.jks"
+          UNSIGNED=$(ls androidApp/build/outputs/apk/release/*.apk | grep -v signed | head -1)
+          BT=$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -1)
+          echo "using build-tools $BT"
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign \
+            --ks "$RUNNER_TEMP/komi.jks" \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "pass:$KS_PASS" \
+            --key-pass "pass:$KS_PASS" \
+            --out "$RUNNER_TEMP/komi.apk" \
+            "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "$RUNNER_TEMP/komi.apk"
+          mkdir -p apk-out
+          cp "$RUNNER_TEMP/komi.apk" apk-out/komi-store.apk
+          rm -f "$RUNNER_TEMP/komi.jks"
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: apk-out/komi-store.apk
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
+    name: Publish release
+    needs: [build-apk]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -56,7 +114,7 @@ jobs:
           echo "build_run=$ID" >> "$GITHUB_OUTPUT"
           gh run watch "$ID" --repo "${{ github.repository }}" --interval 30 --exit-status
 
-      - name: Download build artifacts
+      - name: Download desktop artifacts
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -64,6 +122,12 @@ jobs:
           gh run download "${{ steps.build.outputs.build_run }}" \
             --repo "${{ github.repository }}" -D artifacts
           find artifacts -type f | sort
+
+      - name: Download signed APK
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: artifacts-android
 
       - name: Stage release files
         run: |
@@ -77,6 +141,7 @@ jobs:
               echo "staged $name"
             fi
           }
+          stage "artifacts-android/komi-store.apk" "android.apk"
           stage "$(ls artifacts/windows-installers/*.exe 2>/dev/null | head -1)" "windows-x64.exe"
           stage "$(ls artifacts/windows-installers/*.msi 2>/dev/null | head -1)" "windows-x64.msi"
           stage "$(ls artifacts/windows-portable/*.zip 2>/dev/null | head -1)" "windows-x64-portable.zip"
@@ -90,6 +155,7 @@ jobs:
           stage "$(ls artifacts/linux-appimage/*.zsync 2>/dev/null | head -1)" "linux-x86_64.AppImage.zsync"
           stage "$(ls artifacts/linux-arch/*.pkg.tar.zst 2>/dev/null | head -1)" "linux-x86_64.pkg.tar.zst"
           ls -lh release-files
+          test "$(ls release-files | wc -l)" -ge 12 || { echo "::error::release is missing files"; exit 1; }
 
       - name: Create or update the release
         env:
