@@ -1,214 +1,44 @@
-<div align="center">
-  <br/>
-  <img src="media-resources/app_icon.png" width="200" alt="Komi Store app icon" />
+# Komi Store（定制版）
 
-# Komi Store
+> 本仓库是 [komi-store/komi-store](https://github.com/komi-store/komi-store) 的个人 fork，
+> 仅供自用定制与测试。上游项目及其维护者不对本仓库的任何内容负责。
+> 上游 README 原文快照见 [UPSTREAM-README.md](UPSTREAM-README.md)。
 
-</div>
+一个跨平台的开源应用商店，聚合 GitHub、Codeberg、Forgejo 上发布的软件。
+上游功能说明见 [上游仓库](https://github.com/komi-store/komi-store)。
 
-<p align="center">
- <a href="https://github.com/komi-store/komi-store/releases/latest">
-  <img src="https://api.github-store.org/v1/badge/komi-store/komi-store/downloads/5/2?label=Downloads%20:" alt="Downloads"/>
-</a>
-<a href="https://github.com/komi-store/komi-store/stargazers">
-  <img src="https://m3-markdown-badges.vercel.app/stars/3/2/komi-store/komi-store" alt="Stars"/>
-</a>
-<a href="https://github.com/komi-store/komi-store/releases/latest">
-  <img src="https://api.github-store.org/v1/badge/komi-store/komi-store/release/9/1?label=Latest%20version%20:" alt="Latest release"/>
-</a>
-</p>
+## 与上游的区别
 
-<table align="center">
-  <tr>
-    <td>
-      <a href="https://trendshift.io/repositories/22313" target="_blank"><img src="https://trendshift.io/api/badge/repositories/22313" alt="komi-store%2Fkomi-store | Trendshift" width="250" height="55" /></a>
-    </td>
-    <td>
-      <a href="https://hellogithub.com/en/repository/kurikomi-labs/komi-store" target="_blank"><img src="https://abroad.hellogithub.com/v1/widgets/recommend.svg?rid=a95f4a4830bc4a69b56f96ac7efaacf8&claim_uid=sOz1lfiG4ARQYIK&theme=dark" alt="Featured｜HelloGitHub" width="250" height="54" /></a>
-    </td>
-  </tr>
-</table>
+| 编号 | 改动 | 说明 |
+| --- | --- | --- |
+| 1 | 详情页优先加载本地化 README | 按应用语言在整个仓库内查找 `README.zh-CN.md`、`README_zh_CN.md`、`README.zh-Hans.md`、`README_CN.md` 等变体（含 `readme_i18n/`、`docs/` 等子目录），找不到才回退作者默认的 `README.md` |
+| 2 | 可与官方版共存 | 包名为 `zed.rainxch.githubstore.custom`，应用名 `Komi Store (Custom)`，签名独立，两个版本互不覆盖 |
+| 3 | 检查更新指向本 fork | 自动注册的自身条目指向本仓库，不再提示官方新版；手动链接过的仓库保持你的选择 |
+| 4 | 链接应用面板修复 | 「链接到仓库」选择安装包失败后不再卡死，可直接重试并显示错误原因 |
 
-<div align="center">
+实现细节见 [CUSTOM.md](CUSTOM.md)。
 
-## Project Overview 🗺️
+## 更新记录
 
-Komi Store is a cross-platform app store for releases on GitHub, Codeberg and other Forgejo or Gitea forges, designed to simplify discovering and installing open-source software.
+### v1.9.4-custom.1 · 2026-12-07
 
-</div>
+- 详情页按应用语言选择 README，覆盖子目录中的中文文档（如 immich 的 `readme_i18n/README_zh_CN.md`）
+- 新增共存包名与独立签名，可与官方版同时安装
+- 自身更新检查改指向本 fork，避免拉到签名不同的官方包
+- 修复「链接应用到仓库」首次进入时无法选中安装包的问题
+- 首个自建发布：Android APK，以及 Windows / macOS / Linux 桌面安装包
 
----
+## 关于本仓库的定制
 
-<div align="center">
-  <a href="https://github.com/Safouene1/support-palestine-banner/blob/master/Markdown-pages/Support.md">
-    <img src="https://raw.githubusercontent.com/Safouene1/support-palestine-banner/master/banner-project.svg" alt="Support Palestine" style="width: 100%;" />
-  </a>
-</div>
+- 所有定制改动在 `custom` 分支上累积；`main` 只做上游镜像，不承载本地提交。
+- 上游更新由 `.github/workflows/sync-upstream.yml` 每天自动合入 `custom`，冲突时中断并提 issue，不会带半成品继续。
+- 定制代码由 AI 生成并人工验证：每一版都在本机完成编译、单元测试、detekt、konsist 检查，并在真机验证通过后才发布。
+- 发布包使用仓库自有的签名密钥，与官方签名不同，因此无法覆盖安装官方版本。
 
-> [!CAUTION]
-> Free and Open-Source Android is under threat. Google will turn Android into a locked-down platform, restricting your essential freedom to install apps of your choice. Make your voice heard – [keepandroidopen.org](https://keepandroidopen.org/).
+## 下载
 
-<p align="center">
-  <img src="media-resources/banner.jpeg" width="99%" />
-</p>
+见 [Releases](https://github.com/stonerockone/komi-store/releases)。
 
-| 1 | 2 | 3 | 4 | 5 | 6 |
-| --- | --- | --- | --- | --- | --- |
-| ![](media-resources/screenshots/mobile/01.jpg) | ![](media-resources/screenshots/mobile/02.jpg) | ![](media-resources/screenshots/mobile/03.jpg) | ![](media-resources/screenshots/mobile/04.jpg) | ![](media-resources/screenshots/mobile/05.jpg) | ![](media-resources/screenshots/mobile/06.jpg) |
+## 许可
 
----
-
-### Download
-
-<p>
-  <a href="https://github.com/komi-store/komi-store/releases">
-    <img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png" height="80" alt="Get it on GitHub" />
-  </a>
-  <a href="https://f-droid.org/en/packages/zed.rainxch.githubstore/">
-    <img src="https://f-droid.org/badge/get-it-on.png" height="80" alt="Get it on F-Droid" />
-  </a>
-</p>
-
-> [!IMPORTANT]
-> **macOS Users:** You may see a warning that Apple cannot verify Komi Store. This happens because the app is distributed outside the App Store and is not notarized yet. Allow it via System Settings → Privacy & Security → Open Anyway, or run `xattr -dr com.apple.quarantine /Applications/Komi-Store.app` after installing.
-
-**Scoop**
-
-```powershell
-scoop bucket add komi-store https://github.com/komi-store/komi-store-scoop-bucket
-scoop install komi-store/komi-store
-```
-
-**WinGet**
-
-```powershell
-winget install zed.rainxch.githubstore
-```
-
-> [!TIP]
-> **macOS Users:** Install Komi Store with Homebrew.
-
-**Homebrew**
-
-```bash
-brew tap komi-store/komi-store
-brew install --cask komi-store
-```
----
-
-### Features
-
-- **Smart discovery**
-- **Recently Released**
-- **Release browser & installs**
-- **Download mirror system**
-- **Rich details screen**
-- **App management**
-- **Collections**
-- **Tweaks**
-- **Localization** (Available in 14 languages)
-- **Network & performance**
-
----
-
-### Team
-
-<table align="center">
-  <tr>
-    <td align="center">
-      <a href="https://github.com/rainxchzed">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://wsrv.nl/?url=github.com%2Frainxchzed.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=0d1117&maxage=7d" />
-          <img src="https://wsrv.nl/?url=github.com%2Frainxchzed.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=ffffff&maxage=7d" width="110" alt="rainxchzed" />
-        </picture>
-      </a>
-      <br />
-      <a href="https://github.com/rainxchzed"><b>rainxchzed</b></a>
-      <br />
-      <img src="https://img.shields.io/badge/Creator-3D4654?style=flat-square" alt="Creator" />
-    </td>
-    <td align="center">
-      <a href="https://github.com/illumiat">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://wsrv.nl/?url=github.com%2Fillumiat.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=0d1117&maxage=7d" />
-          <img src="https://wsrv.nl/?url=github.com%2Fillumiat.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=ffffff&maxage=7d" width="110" alt="illumiat" />
-        </picture>
-      </a>
-      <br />
-      <a href="https://github.com/illumiat"><b>illumiat</b></a>
-      <br />
-      <img src="https://img.shields.io/badge/Maintainer-3D4654?style=flat-square" alt="Maintainer" />
-    </td>
-    <td align="center">
-      <a href="https://github.com/KelvinCrag">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://wsrv.nl/?url=github.com%2FKelvinCrag.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=0d1117&maxage=7d" />
-          <img src="https://wsrv.nl/?url=github.com%2FKelvinCrag.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=ffffff&maxage=7d" width="110" alt="KelvinCrag" />
-        </picture>
-      </a>
-      <br />
-      <a href="https://github.com/KelvinCrag"><b>KelvinCrag</b></a>
-      <br />
-      <img src="https://img.shields.io/badge/Maintainer-3D4654?style=flat-square" alt="Maintainer" />
-    </td>
-    <td align="center">
-      <a href="https://github.com/YumeYuka">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="https://wsrv.nl/?url=github.com%2FYumeYuka.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=0d1117&maxage=7d" />
-          <img src="https://wsrv.nl/?url=github.com%2FYumeYuka.png%3Fsize%3D400&precrop=true&cx=32&cy=32&cw=336&ch=336&w=220&h=220&fit=cover&mask=circle&mbg=ffffff&maxage=7d" width="110" alt="YumeYuka" />
-        </picture>
-      </a>
-      <br />
-      <a href="https://github.com/YumeYuka"><b>YumeYuka</b></a>
-      <br />
-      <img src="https://img.shields.io/badge/Maintainer-3D4654?style=flat-square" alt="Maintainer" />
-    </td>
-  </tr>
-</table>
-
-<p align="center">
-  <sub>Maintainers are listed in alphabetical order.</sub>
-</p>
-
----
-
-### Join Community
-
-<p align="center">
-  <a href="https://discord.komistore.app"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord" /></a>
-  <a href="https://t.me/komistoreapp"><img src="https://img.shields.io/badge/Telegram%20Channel-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Channel" /></a>
-  <a href="https://t.me/komistore_discussion"><img src="https://img.shields.io/badge/Telegram%20Group-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram Group" /></a>
-</p>
-
----
-
-
-### APK Signing Certificate
-
-SHA-256:
-`B7:F2:8E:19:8E:48:C1:93:B0:38:C6:5D:92:DD:F7:BC:07:7B:0D:B5:9E:BC:9B:25:0A:6D:AC:48:C1:18:03:CA`
-
----
-
-### Business Inquiries
-
-Komi Store is open to partnerships, sponsorships, and integrations.
-
-If you're interested in working together, reach out:
-
-📧 **Email:** hello@komistore.app
-💬 **Discord:** [Join our community](https://discord.komistore.app)
-
----
-
-### Disclaimer
-
-Komi Store only helps you discover and download release assets that are already published on
-GitHub, Codeberg and other forges by third‑party developers.
-The contents, safety, and behavior of those downloads are entirely the responsibility of their
-respective authors and distributors, not this project.
-
-By using Komi Store, you understand and agree that you install and run any downloaded software at
-your own risk.
-This project does not review, validate, or guarantee that any installer is safe, free of malware, or
-fit for any particular purpose.
+继承上游许可证，见 [LICENSE](LICENSE)。所有上游版权归其作者所有。
