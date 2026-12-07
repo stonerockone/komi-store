@@ -209,10 +209,11 @@ class GithubStoreApp : Application() {
                 val existing = repo.getAppByPackage(selfPackageName)
 
                 if (existing != null) {
-                    if (existing.isPendingInstall) {
-                        resolveSelfPendingInstall(existing, repo)
+                    val repaired = repairSelfRepoLink(existing, repo)
+                    if (repaired.isPendingInstall) {
+                        resolveSelfPendingInstall(repaired, repo)
                     } else {
-                        normalizeSelfInstalledVersion(existing, repo)
+                        normalizeSelfInstalledVersion(repaired, repo)
                     }
                     return@launch
                 }
@@ -269,6 +270,34 @@ class GithubStoreApp : Application() {
                 Logger.e(e) { "Komi Store App: Failed to register self as installed app" }
             }
         }
+    }
+
+    private suspend fun repairSelfRepoLink(
+        existing: InstalledApp,
+        repo: InstalledAppsRepository,
+    ): InstalledApp {
+        val alreadyCorrect =
+            existing.repoId == SELF_REPO_ID &&
+                existing.repoOwner == SELF_REPO_OWNER &&
+                existing.repoName == SELF_REPO_NAME &&
+                existing.signingFingerprint == SELF_SHA256_FINGERPRINT
+        if (existing.installSource != InstallSource.THIS_APP || alreadyCorrect) {
+            return existing
+        }
+        val corrected =
+            existing.copy(
+                repoId = SELF_REPO_ID,
+                repoOwner = SELF_REPO_OWNER,
+                repoName = SELF_REPO_NAME,
+                repoUrl = "https://github.com/$SELF_REPO_OWNER/$SELF_REPO_NAME",
+                signingFingerprint = SELF_SHA256_FINGERPRINT,
+                latestVersion = null,
+                isUpdateAvailable = false,
+                lastCheckedAt = 0L,
+            )
+        repo.updateApp(corrected)
+        Logger.i { "Komi Store App: self entry relinked to $SELF_REPO_OWNER/$SELF_REPO_NAME" }
+        return corrected
     }
 
     private suspend fun normalizeSelfInstalledVersion(
@@ -336,15 +365,15 @@ class GithubStoreApp : Application() {
     }
 
     companion object {
-        private const val SELF_REPO_ID = 1101281251L
+        private const val SELF_REPO_ID = 1486426309L
         private const val SELF_SHA256_FINGERPRINT =
             @Suppress("ktlint:standard:max-line-length")
-            "B7:F2:8E:19:8E:48:C1:93:B0:38:C6:5D:92:DD:F7:BC:07:7B:0D:B5:9E:BC:9B:25:0A:6D:AC:48:C1:18:03:CA"
-        private const val SELF_REPO_OWNER = "komi-store"
+            "88:7E:F1:D6:13:81:DF:7E:DE:16:35:27:67:42:C9:C7:1F:B8:6C:51:A1:CA:0A:9E:CB:3D:CE:F7:C0:E3:EB:12"
+        private const val SELF_REPO_OWNER = "stonerockone"
         private const val SELF_REPO_NAME = "komi-store"
         private const val SELF_AVATAR_URL =
             @Suppress("ktlint:standard:max-line-length")
-            "https://raw.githubusercontent.com/komi-store/komi-store/refs/heads/main/media-resources/app_icon.png"
+            "https://raw.githubusercontent.com/stonerockone/komi-store/refs/heads/main/media-resources/app_icon.png"
         const val UPDATES_CHANNEL_ID = "app_updates"
         const val UPDATE_SERVICE_CHANNEL_ID = "update_service"
         const val DOWNLOADS_CHANNEL_ID = "app_downloads"

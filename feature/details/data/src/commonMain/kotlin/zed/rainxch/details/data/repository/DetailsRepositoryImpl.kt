@@ -43,7 +43,9 @@ import zed.rainxch.core.domain.model.error.RefreshException
 import zed.rainxch.core.domain.utils.RepoIdCodec
 import zed.rainxch.details.data.dto.AttestationsResponse
 import zed.rainxch.details.data.utils.ReadmeLocalizationHelper
+import zed.rainxch.details.data.utils.findLocalizedReadme
 import zed.rainxch.details.data.utils.preprocessMarkdown
+import zed.rainxch.details.data.utils.readmeLanguageTags
 import zed.rainxch.details.domain.model.CachedReleases
 import zed.rainxch.details.domain.model.RepoStats
 import zed.rainxch.details.domain.repository.DetailsRepository
@@ -517,12 +519,14 @@ class DetailsRepositoryImpl(
     ): Triple<String, String?, String>? {
         if (sourceHost != null) return getForgejoReadme(owner, repo, defaultBranch, sourceHost)
 
-        val cacheKey = "details:readme:v4:$owner/$repo"
+        val cacheKey = "details:readme:v6:$owner/$repo:${localizationManager.getCurrentLanguageCode()}"
 
         cacheManager.get<CachedReadme>(cacheKey)?.let { cached ->
             logger.debug("Cache hit for readme $owner/$repo")
             return Triple(cached.content, cached.languageCode, cached.path)
         }
+
+        readLocalizedReadme(owner, repo, defaultBranch, cacheKey)?.let { return it }
 
         val backendResult = backendApiClient.getReadme(owner, repo)
         backendResult.fold(
@@ -571,6 +575,35 @@ class DetailsRepositoryImpl(
         return result
     }
 
+    private suspend fun readLocalizedReadme(
+        owner: String,
+        repo: String,
+        defaultBranch: String,
+        cacheKey: String,
+    ): Triple<String, String?, String>? =
+        findLocalizedReadme(
+            client = httpClient,
+            owner = owner,
+            repo = repo,
+            branch = defaultBranch,
+            languageTags =
+                readmeLanguageTags(
+                    currentLanguageCode = localizationManager.getCurrentLanguageCode(),
+                    primaryLanguageCode = localizationManager.getPrimaryLanguageCode(),
+                ),
+        )?.let { path -> fetchReadmeFromApi(owner, repo, defaultBranch, path) }
+            ?.also { result ->
+                cacheManager.put(
+                    cacheKey,
+                    CachedReadme(
+                        content = result.first,
+                        languageCode = result.second,
+                        path = result.third,
+                    ),
+                    README,
+                )
+            }
+
     @OptIn(ExperimentalEncodingApi::class)
     private fun processReadmeFromBackend(
         dto: GithubReadmeResponseDto,
@@ -599,9 +632,9 @@ class DetailsRepositoryImpl(
         owner: String,
         repo: String,
         defaultBranch: String,
+        path: String = "README.md",
     ): Triple<String, String?, String>? {
         val baseUrl = "https://raw.githubusercontent.com/$owner/$repo/$defaultBranch/"
-        val path = "README.md"
 
         return try {
             val rawMarkdown =
@@ -614,10 +647,10 @@ class DetailsRepositoryImpl(
                 val linkBaseUrl = "https://github.com/$owner/$repo/blob/$defaultBranch/"
                 val processed = preprocessMarkdown(markdown = rawMarkdown, baseUrl = baseUrl, linkBaseUrl = linkBaseUrl)
                 val detectedLang = readmeHelper.detectReadmeLanguage(processed)
-                logger.debug("Fetched README.md (detected language: ${detectedLang ?: "unknown"})")
+                logger.debug("Fetched $path (detected language: ${detectedLang ?: "unknown"})")
                 Triple(processed, detectedLang, path)
             } else {
-                logger.error("Failed to fetch README.md for $owner/$repo")
+                logger.error("Failed to fetch $path for $owner/$repo")
                 null
             }
         } catch (e: CancellationException) {

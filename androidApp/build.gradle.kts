@@ -3,6 +3,10 @@ plugins {
 }
 
 android {
+    defaultConfig {
+        applicationId = "zed.rainxch.githubstore.custom"
+    }
+
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false

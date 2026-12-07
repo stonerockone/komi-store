@@ -2309,6 +2309,8 @@ class AppsViewModel(
                         linkAssetFilter = suggestedFilter.orEmpty(),
                         linkAssetFilterError = null,
                         linkFallbackToOlder = false,
+                        linkSelectedAsset = null,
+                        linkDownloadProgress = null,
                     )
                 }
             } catch (_: RateLimitException) {
@@ -2335,8 +2337,14 @@ class AppsViewModel(
     }
 
     private fun validateWithAsset(asset: GithubAssetUi) {
-        val selectedApp = _state.value.selectedDeviceApp ?: return
-        val repoInfo = _state.value.fetchedRepoInfo ?: return
+        val selectedApp = _state.value.selectedDeviceApp
+        val repoInfo = _state.value.fetchedRepoInfo
+        if (selectedApp == null || repoInfo == null) {
+            viewModelScope.launch {
+                _state.update { it.copy(repoValidationError = getString(Res.string.failed_to_link, "")) }
+            }
+            return
+        }
         val siblingCount = _state.value.linkInstallableAssets.size
         val pickedReleaseTag = _state.value.linkAssetsReleaseTag
         val pickedIndex =
@@ -2390,6 +2398,7 @@ class AppsViewModel(
                 logger.error("Failed to link app: ${e.message}")
                 _state.update {
                     it.copy(
+                        linkSelectedAsset = null,
                         linkDownloadProgress = null,
                         linkValidationStatus = null,
                         repoValidationError = getString(Res.string.failed_to_link, e.message ?: ""),

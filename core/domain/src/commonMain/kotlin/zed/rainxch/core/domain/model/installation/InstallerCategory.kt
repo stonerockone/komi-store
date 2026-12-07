@@ -22,6 +22,7 @@ enum class InstallerCategory(
                 "com.machiav3lli.fdroid",
                 "nya.kitsunyan.foxydroid",
                 "zed.rainxch.githubstore",
+                "zed.rainxch.githubstore.custom",
             )
 
         private val VENDOR_STORE_INSTALLERS =
