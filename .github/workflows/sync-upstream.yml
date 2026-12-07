@@ -1,0 +1,54 @@
+name: sync-upstream
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout custom
+        uses: actions/checkout@v4
+        with:
+          ref: custom
+          fetch-depth: 0
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream https://github.com/komi-store/komi-store.git
+          git fetch upstream --prune --tags
+
+      - name: Fast-forward main
+        run: git push origin upstream/main:refs/heads/main --force-with-lease
+
+      - name: Merge upstream into custom
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge --no-ff --no-edit upstream/main; then
+            git push origin HEAD:refs/heads/custom
+          else
+            git merge --abort
+            echo "custom was left untouched" >&2
+            exit 1
+          fi
+
+      - name: Open issue when the merge fails
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create \
+            --title "sync-upstream: merge conflict on $(date -u +%F)" \
+            --body "Upstream moved and \`custom\` could not merge cleanly. The branch was not modified. Log: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            || true
