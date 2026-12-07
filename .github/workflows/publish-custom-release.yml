@@ -46,7 +46,16 @@ jobs:
             exit 1
           fi
           echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/komi.jks"
-          UNSIGNED=$(ls androidApp/build/outputs/apk/release/*.apk | grep -v signed | head -1)
+          ls -l androidApp/build/outputs/apk/release/
+          UNSIGNED=$(ls androidApp/build/outputs/apk/release/*-unsigned.apk 2>/dev/null | head -1 || true)
+          if [ -z "$UNSIGNED" ]; then
+            UNSIGNED=$(ls androidApp/build/outputs/apk/release/*.apk 2>/dev/null | head -1 || true)
+          fi
+          if [ -z "$UNSIGNED" ]; then
+            echo "::error::no release APK was produced"
+            exit 1
+          fi
+          echo "unsigned apk: $UNSIGNED"
           BT=$(ls -d "$ANDROID_HOME/build-tools"/* | sort -V | tail -1)
           echo "using build-tools $BT"
           "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
