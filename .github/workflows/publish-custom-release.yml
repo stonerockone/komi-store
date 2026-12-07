@@ -1,0 +1,107 @@
+name: Publish custom release
+
+on:
+  push:
+    branches:
+      - generate-installers
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-custom-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read release tag
+        id: tag
+        run: |
+          TAG=$(tr -d ' \r\n' < CUSTOM_RELEASE)
+          if [ -z "$TAG" ]; then
+            echo "::error::CUSTOM_RELEASE is empty"
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Publishing $TAG"
+
+      - name: Wait for the desktop build of this commit
+        id: build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SHA="${{ github.sha }}"
+          ID=""
+          for _ in $(seq 1 60); do
+            ID=$(gh run list \
+              --repo "${{ github.repository }}" \
+              --workflow "Build Desktop Platform Installers" \
+              --commit "$SHA" --limit 1 \
+              --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$ID" ] && break
+            sleep 20
+          done
+          if [ -z "$ID" ]; then
+            echo "::error::no desktop build found for $SHA"
+            exit 1
+          fi
+          echo "build_run=$ID" >> "$GITHUB_OUTPUT"
+          gh run watch "$ID" --repo "${{ github.repository }}" --interval 30 --exit-status
+
+      - name: Download build artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh run download "${{ steps.build.outputs.build_run }}" \
+            --repo "${{ github.repository }}" -D artifacts
+          find artifacts -type f | sort
+
+      - name: Stage release files
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          mkdir -p release-files
+          stage() {
+            local src="$1" name="$2"
+            if [ -f "$src" ]; then
+              cp "$src" "release-files/komi-store-$TAG-$name"
+              echo "staged $name"
+            fi
+          }
+          stage "$(ls artifacts/windows-installers/*.exe 2>/dev/null | head -1)" "windows-x64.exe"
+          stage "$(ls artifacts/windows-installers/*.msi 2>/dev/null | head -1)" "windows-x64.msi"
+          stage "$(ls artifacts/windows-portable/*.zip 2>/dev/null | head -1)" "windows-x64-portable.zip"
+          stage "$(ls artifacts/macos-installers-arm64/dmg/*.dmg 2>/dev/null | head -1)" "macos-arm64.dmg"
+          stage "$(ls artifacts/macos-installers-arm64/pkg/*.pkg 2>/dev/null | head -1)" "macos-arm64.pkg"
+          stage "$(ls artifacts/macos-installers-x64/dmg/*.dmg 2>/dev/null | head -1)" "macos-x64.dmg"
+          stage "$(ls artifacts/macos-installers-x64/pkg/*.pkg 2>/dev/null | head -1)" "macos-x64.pkg"
+          stage "$(ls artifacts/linux-installers-modern/deb/*.deb 2>/dev/null | head -1)" "linux-amd64.deb"
+          stage "$(ls artifacts/linux-installers-debian12-compat/deb/*.deb 2>/dev/null | head -1)" "linux-debian12-amd64.deb"
+          stage "$(ls artifacts/linux-appimage/*.AppImage 2>/dev/null | head -1)" "linux-x86_64.AppImage"
+          stage "$(ls artifacts/linux-appimage/*.zsync 2>/dev/null | head -1)" "linux-x86_64.AppImage.zsync"
+          stage "$(ls artifacts/linux-arch/*.pkg.tar.zst 2>/dev/null | head -1)" "linux-x86_64.pkg.tar.zst"
+          ls -lh release-files
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.tag.outputs.tag }}"
+          REPO="${{ github.repository }}"
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" --repo "$REPO" --clobber release-files/*
+          else
+            gh release create "$TAG" --repo "$REPO" --target custom \
+              --title "$TAG" --notes-file CUSTOM-RELEASE-NOTES.md release-files/*
+          fi
+          gh release view "$TAG" --repo "$REPO"
