@@ -121,7 +121,24 @@ jobs:
             exit 1
           fi
           echo "build_run=$ID" >> "$GITHUB_OUTPUT"
-          gh run watch "$ID" --repo "${{ github.repository }}" --interval 30 --exit-status
+          REPO="${{ github.repository }}"
+          gh run watch "$ID" --repo "$REPO" --interval 30 || true
+          BAD=$(gh run view "$ID" --repo "$REPO" --json jobs \
+            --jq '[.jobs[] | select(.name | startswith("build-")) | select(.conclusion != "success")] | length')
+          if [ "${BAD:-0}" != "0" ]; then
+            echo "::warning::$BAD desktop build job(s) did not succeed, rerunning them once"
+            gh run rerun "$ID" --repo "$REPO" --failed || true
+            sleep 30
+            gh run watch "$ID" --repo "$REPO" --interval 30 || true
+          fi
+          BAD2=$(gh run view "$ID" --repo "$REPO" --json jobs \
+            --jq '[.jobs[] | select(.name | startswith("build-")) | select(.conclusion != "success")] | length')
+          if [ "${BAD2:-0}" != "0" ]; then
+            gh run view "$ID" --repo "$REPO" --json jobs \
+              --jq '.jobs[] | select(.name | startswith("build-")) | "\(.name): \(.conclusion)"'
+            echo "::error::desktop build still incomplete after one retry"
+            exit 1
+          fi
 
       - name: Download desktop artifacts
         env:
