@@ -124,7 +124,7 @@ jobs:
           REPO="${{ github.repository }}"
           gh run watch "$ID" --repo "$REPO" --interval 30 || true
           BAD=$(gh run view "$ID" --repo "$REPO" --json jobs \
-            --jq '[.jobs[] | select(.name | startswith("build-")) | select(.conclusion != "success")] | length')
+            --jq '[.jobs[] | select(.name | startswith("build-windows")) | select(.conclusion != "success")] | length')
           if [ "${BAD:-0}" != "0" ]; then
             echo "::warning::$BAD desktop build job(s) did not succeed, rerunning them once"
             gh run rerun "$ID" --repo "$REPO" --failed || true
@@ -132,10 +132,10 @@ jobs:
             gh run watch "$ID" --repo "$REPO" --interval 30 || true
           fi
           BAD2=$(gh run view "$ID" --repo "$REPO" --json jobs \
-            --jq '[.jobs[] | select(.name | startswith("build-")) | select(.conclusion != "success")] | length')
+            --jq '[.jobs[] | select(.name | startswith("build-windows")) | select(.conclusion != "success")] | length')
           if [ "${BAD2:-0}" != "0" ]; then
             gh run view "$ID" --repo "$REPO" --json jobs \
-              --jq '.jobs[] | select(.name | startswith("build-")) | "\(.name): \(.conclusion)"'
+              --jq '.jobs[] | select(.name | startswith("build-windows")) | "\(.name): \(.conclusion)"'
             echo "::error::desktop build still incomplete after one retry"
             exit 1
           fi
@@ -171,17 +171,8 @@ jobs:
           stage "$(ls artifacts/windows-installers/*.exe 2>/dev/null | head -1)" "windows-x64.exe"
           stage "$(ls artifacts/windows-installers/*.msi 2>/dev/null | head -1)" "windows-x64.msi"
           stage "$(ls artifacts/windows-portable/*.zip 2>/dev/null | head -1)" "windows-x64-portable.zip"
-          stage "$(ls artifacts/macos-installers-arm64/dmg/*.dmg 2>/dev/null | head -1)" "macos-arm64.dmg"
-          stage "$(ls artifacts/macos-installers-arm64/pkg/*.pkg 2>/dev/null | head -1)" "macos-arm64.pkg"
-          stage "$(ls artifacts/macos-installers-x64/dmg/*.dmg 2>/dev/null | head -1)" "macos-x64.dmg"
-          stage "$(ls artifacts/macos-installers-x64/pkg/*.pkg 2>/dev/null | head -1)" "macos-x64.pkg"
-          stage "$(ls artifacts/linux-installers-modern/deb/*.deb 2>/dev/null | head -1)" "linux-amd64.deb"
-          stage "$(ls artifacts/linux-installers-debian12-compat/deb/*.deb 2>/dev/null | head -1)" "linux-debian12-amd64.deb"
-          stage "$(ls artifacts/linux-appimage/*.AppImage 2>/dev/null | head -1)" "linux-x86_64.AppImage"
-          stage "$(ls artifacts/linux-appimage/*.zsync 2>/dev/null | head -1)" "linux-x86_64.AppImage.zsync"
-          stage "$(ls artifacts/linux-arch/*.pkg.tar.zst 2>/dev/null | head -1)" "linux-x86_64.pkg.tar.zst"
           ls -lh release-files
-          test "$(ls release-files | wc -l)" -ge 12 || { echo "::error::release is missing files"; exit 1; }
+          test "$(ls release-files | wc -l)" -ge 4 || { echo "::error::release is missing files"; exit 1; }
 
       - name: Create or update the release
         env:

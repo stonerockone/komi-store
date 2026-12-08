@@ -8,10 +8,10 @@
 ## 安装
 
 - **Android**：`komi-store-<tag>-android.apk`。与官方版可并存，首次安装需允许「安装未知应用」。
-- **Windows**：exe / msi 未做代码签名，SmartScreen 提示时选「更多信息 → 仍要运行」；另有便携 zip。
-- **macOS**：dmg 未签名、未公证。安装后执行 `xattr -dr com.apple.quarantine /Applications/Komi-Store.app`，或在系统设置 → 隐私与安全性里允许。
-- **Linux**：deb / rpm / AppImage / Arch 包按发行版选择。
+- **Windows**：`komi-store-<tag>-windows-x64.exe`（安装版）、`.msi`、`-portable.zip`（便携版）。未做代码签名，SmartScreen 提示时选「更多信息 → 仍要运行」。
+
+本仓库只提供 Android 与 Windows 构建。
 
 ## 验证范围
 
-定制代码由 AI 生成并人工验证。每一版都在本机完成编译、单元测试、detekt、konsist 检查；**目前仅 Android 端经过真机人工验证**，Windows / macOS / Linux 为云端构建产物，尚未在实机人工验证。发布包使用独立签名密钥，无法覆盖安装官方版本。
+定制代码由 AI 生成并人工验证。每一版都在本机完成编译、单元测试、detekt、konsist 检查；**目前仅 Android 端经过真机人工验证**，Windows 为云端构建产物，尚未在实机人工验证。发布包使用独立签名密钥，无法覆盖安装官方版本。
